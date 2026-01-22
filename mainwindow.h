@@ -2,64 +2,116 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include <QTableWidget>
-#include <QLineEdit>
-#include <QLabel>
 #include <QPushButton>
-#include <QSpinBox>
-#include <QRadioButton>
-#include "IPasswordView.h"
+#include <QVBoxLayout>
+#include <QWidget>
+#include <QMessageBox>
+#include <QApplication>
+#include <QMouseEvent>
+#include <QPoint>
+#include <QPropertyAnimation>
+#include <QScrollArea>
+#include <QGridLayout>
+#include <QListWidget>
+#include <QInputDialog>
+#include "loginwindow.h"
+#include "createserverdialog.h"
+#include "networkclient.h"
 
-class MainWindow : public QMainWindow, public IPasswordView {
+class GameWindow;
+
+class MainWindow : public QMainWindow
+{
     Q_OBJECT
-
-private:
-    QTableWidget *tableWidget;
-    QLineEdit *searchEdit;
-    QLineEdit *serviceEdit;
-    QLineEdit *loginEdit;
-    QLineEdit *passwordEdit;
-    QLabel *strengthLabel;
-
-    QSpinBox *lengthSpinBox;
-    QRadioButton *radioSimple;
-    QRadioButton *radioComplex;
-
-    QPushButton *generateBtn;
-    QPushButton *addBtn;
-    QPushButton *deleteBtn;
-    QPushButton *saveBtn;
-    QPushButton *loadBtn;
-    QPushButton *copyPassBtn;
+    Q_PROPERTY(float backgroundOffset READ getBackgroundOffset WRITE setBackgroundOffset)
+    Q_PROPERTY(float backgroundOffsetY READ getBackgroundOffsetY WRITE setBackgroundOffsetY)
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override = default;
+
+    float getBackgroundOffset() const { return backgroundOffset; }
+    void setBackgroundOffset(float offset);
+
+    float getBackgroundOffsetY() const { return backgroundOffsetY; }
+    void setBackgroundOffsetY(float offset);
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+
+private slots:
+    void onSinglePlayerClicked();
+    void onMultiplayerClicked();
+    void onSettingsClicked();
+    void onExitClicked();
+
+    void onBackFromSettingsClicked();
+    void onAvatarSelected(const QString &path);
+    void onChangeAvatarClicked();
+
+    void onBackFromMultiplayerClicked();
+    void onCreateServerClicked();
+    void onConnectClicked();
+    void onRegistrationFinished();
+
+    // UI слоты
+    void onServerCreatedUI(const QString &name, const QString &password);
+    void onCancelWaiting();
+
+    // Сетевые слоты (Ответы от сервера)
+    void onNetworkConnected();
+    void onNetworkError(const QString &msg);
+    void onLobbyCreated(const QString &gameId);
+    void onJoinedLobby(const QString &gameId);
+    void onPlayerJoinedMyLobby(const QString &playerName);
+    void onGameError(const QString &msg);
+
+private:
     void setupUI();
+    void setupMenuContainer();
+    void setupSettingsContainer();
+    void setupMultiplayerContainer();
+    void setupWaitingLobby();
 
-    // IPasswordView interface
-    void showEntries(const QList<PasswordEntry>& entries) override;
-    void showMessage(const QString& title, const QString& msg) override;
-    QString getServiceInput() const override;
-    QString getLoginInput() const override;
-    QString getPasswordInput() const override;
-    void setPasswordInput(const QString& pass) override;
-    void clearInputs() override;
-    int getSelectedEntryIndex() const override;
-    QString getSearchQuery() const override;
-    int getPasswordLength() const override;
-    bool isComplexGeneratorSelected() const override;
-    void updateStrengthLabel(const QString& strength) override;
-    QString askMasterPassword() override;
+    void startMultiplayerAnimation();
 
-    // Геттеры для презентера
-    QPushButton* getGenerateBtn() const { return generateBtn; }
-    QPushButton* getAddBtn() const { return addBtn; }
-    QPushButton* getDeleteBtn() const { return deleteBtn; }
-    QPushButton* getSaveBtn() const { return saveBtn; }
-    QPushButton* getLoadBtn() const { return loadBtn; }
-    QPushButton* getCopyBtn() const { return copyPassBtn; }
-    QLineEdit* getSearchEdit() const { return searchEdit; }
-    QLineEdit* getPasswordEdit() const { return passwordEdit; }
+    QPoint mousePos;
+
+    QWidget *menuContainer;
+    QWidget *settingsContainer;
+    QWidget *multiplayerContainer;
+
+    QWidget *waitingLobbyWidget;
+    QLabel *waitingStatusLabel;
+
+    // Элементы для копирования ID
+    QLineEdit *gameIdDisplay;
+
+    QWidget *avatarSelectionWidget;
+    QPushButton *btnChangeAvatar;
+    QLabel *currentAvatarPreview;
+    QListWidget *serverListWidget;
+
+    QString selectedAvatarPath;
+    // Сохраняем логин игрока, чтобы отправить его на сервер
+    QString currentPlayerName;
+
+    float backgroundOffset;
+    float backgroundOffsetY;
+
+    QPropertyAnimation *animBackground;
+    QPropertyAnimation *animBackgroundY;
+    QPropertyAnimation *animMenu;
+    QPropertyAnimation *animSettings;
+    QPropertyAnimation *animMultiplayer;
+
+    LoginWindow *loginWindow;
+    CreateServerDialog *createServerDialog;
+
+    NetworkClient *netClient;
+    bool isUserRegistered;
 };
 
 #endif // MAINWINDOW_H
